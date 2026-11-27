@@ -503,8 +503,11 @@ function renderResults(data) {
 
   const rows = predictions.map(p => {
     const score = p.confidence < 1 ? '<1%' : `${Math.round(p.confidence)}%`;
+    // "Healthy cassava leaf", but "Mosaic on cassava": healthy is not something a crop has "on" it.
+    const cropName = escapeHtml(p.crop.toLowerCase());
+    const where = p.is_healthy ? `${cropName} leaf` : `on ${cropName}`;
     return `<li>
-      <div class="name">${escapeHtml(sentence(conditionName(p)))} <span class="crop">on ${escapeHtml(p.crop.toLowerCase())}</span></div>
+      <div class="name">${escapeHtml(sentence(conditionName(p)))} <span class="crop">${where}</span></div>
       <div class="score">${score}</div>
       <div class="track" aria-hidden="true"><span class="fill" style="width:${Number(p.confidence)}%"></span></div>
     </li>`;
