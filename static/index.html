@@ -2,227 +2,422 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1d2370">
 <title>Crop Health AI</title>
+<link rel="preload" href="fonts/anton.woff" as="font" type="font/woff" crossorigin>
 <style>
+  /* The look borrows from adire, the indigo resist-dyed cloth of south-western
+     Nigeria: a grid of squares, each holding one hand-drawn motif. Here each
+     square holds one of the four crops the model was trained on. */
+  @font-face { font-family: "Anton"; src: url("fonts/anton.woff") format("woff"); font-display: swap; }
+  @font-face { font-family: "DM Sans"; src: url("fonts/dmsans.woff") format("woff"); font-weight: 100 900; font-display: swap; }
+
   :root {
-    --accent: #2E7D32;
-    --accent-light: #EAF3EA;
-    --text: #1a1a1a;
-    --muted: #6b6b6b;
-    --border: #e2e2e2;
+    --indigo: #1d2370;
+    --indigo-deep: #131750;
+    --indigo-lift: #2b339a;
+    --chalk: #f2f5ff;
+    --faded: #b7c0f2;
+    --marigold: #ffb41f;
+    --pepper: #c92f22;
+    --leaf: #08704a;
+    --display: "Anton", "Arial Narrow", Impact, sans-serif;
+    --body: "DM Sans", system-ui, sans-serif;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { background: var(--indigo); }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: #fafafa;
-    color: var(--text);
     margin: 0;
-    padding: 40px 20px;
+    min-height: 100vh;
+    font-family: var(--body);
+    color: var(--chalk);
+    background:
+      radial-gradient(ellipse 70% 60% at 78% 35%, rgba(70, 82, 200, .38), transparent 70%),
+      radial-gradient(ellipse 60% 55% at 10% 95%, rgba(8, 10, 45, .55), transparent 70%),
+      var(--indigo);
+    line-height: 1.55;
+  }
+  .page {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 24px max(20px, env(safe-area-inset-right)) 28px max(20px, env(safe-area-inset-left));
+    min-height: 100vh;
     display: flex;
-    justify-content: center;
+    flex-direction: column;
   }
-  .container { width: 100%; max-width: 560px; }
-  h1 {
-    font-size: 26px;
-    color: var(--accent);
-    margin-bottom: 4px;
-  }
-  .subtitle {
-    color: var(--muted);
-    font-size: 14px;
-    margin-bottom: 28px;
-  }
-  .dropzone {
-    border: 2px dashed var(--border);
-    border-radius: 12px;
-    padding: 40px 20px;
-    text-align: center;
+
+  header { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; }
+  header svg { width: 30px; height: 30px; flex: none; }
+
+  main { flex: 1; display: grid; align-items: center; padding: 36px 0; }
+  .view { display: grid; gap: 40px; grid-template-columns: minmax(0, 1fr); }
+
+  h1, h2 { font-family: var(--display); font-weight: 400; margin: 0; }
+  h1 { font-size: clamp(58px, 9.4vw, 124px); line-height: 1.02; letter-spacing: .002em; }
+  .lead { font-size: 18px; color: var(--faded); max-width: 31em; margin: 20px 0 30px; }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 14px; }
+  button {
+    font: 700 16px/1 var(--body);
+    min-height: 54px;
+    padding: 0 26px;
+    border-radius: 4px;
+    border: 2px solid var(--chalk);
+    background: transparent;
+    color: var(--chalk);
     cursor: pointer;
-    transition: border-color 0.2s, background 0.2s;
-    background: white;
+    transition: transform .12s, box-shadow .12s, background .12s;
   }
-  .dropzone.dragover {
-    border-color: var(--accent);
-    background: var(--accent-light);
+  button:hover { background: rgba(242, 245, 255, .1); }
+  button.primary {
+    background: var(--marigold);
+    border-color: var(--marigold);
+    color: var(--indigo-deep);
+    box-shadow: 5px 5px 0 var(--indigo-deep);
   }
-  .dropzone.disabled { opacity: 0.5; pointer-events: none; }
-  .dropzone p { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
-  .dropzone svg { color: var(--accent); }
-  #fileInput { display: none; }
+  button.primary:hover { transform: translate(-1px, -1px); box-shadow: 7px 7px 0 var(--indigo-deep); }
+  button.primary:active { transform: translate(4px, 4px); box-shadow: 1px 1px 0 var(--indigo-deep); }
+  button:focus-visible { outline: 3px solid var(--marigold); outline-offset: 4px; }
+  .hint { font-size: 14px; color: var(--faded); margin: 22px 0 0; max-width: 34em; }
 
-  #preview {
-    display: none;
-    margin-top: 20px;
+  /* ---------- the cloth ---------- */
+  .cloth {
+    list-style: none;
+    margin: 0;
+    padding: 10px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    width: 100%;
+    max-width: 540px;
+    justify-self: center;
+    border: 2px dashed rgba(242, 245, 255, .55);
+    background: var(--indigo-deep);
+    box-shadow: 14px 14px 0 rgba(9, 11, 48, .45);
+  }
+  .cloth li { position: relative; aspect-ratio: 1; background: var(--indigo-lift); overflow: hidden; }
+  .cloth svg { display: block; width: 100%; height: 100%; }
+  .cloth span {
+    position: absolute;
+    left: 0; bottom: 0;
+    background: var(--indigo-deep);
+    padding: 5px 14px 3px 4px;
+    font-family: var(--display);
+    font-size: clamp(18px, 2.4vw, 25px);
+    letter-spacing: .02em;
+    line-height: 1.2;
+  }
+
+  /* ---------- drag target ---------- */
+  .dropveil {
+    position: fixed; inset: 12px; z-index: 10;
+    display: grid; place-items: center;
+    border: 4px dashed var(--marigold);
+    background: rgba(19, 23, 80, .93);
+    font-family: var(--display);
+    font-size: clamp(36px, 6vw, 70px);
     text-align: center;
-  }
-  #preview img {
-    max-width: 100%;
-    max-height: 320px;
-    border-radius: 12px;
-    border: 1px solid var(--border);
+    pointer-events: none;
   }
 
-  #results {
-    display: none;
-    margin-top: 24px;
-    background: white;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 20px;
+  /* ---------- photo + verdict ---------- */
+  .frame {
+    position: relative;
+    align-self: center;
+    justify-self: center;
+    width: 100%;
+    max-width: 520px;
+    padding: 12px;
+    border: 2px dashed rgba(242, 245, 255, .55);
+    background: var(--indigo-deep);
   }
-  .result-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 0;
+  .photo { position: relative; overflow: hidden; display: grid; place-items: center; min-height: 220px; }
+  .photo img { display: block; max-width: 100%; max-height: 62vh; width: 100%; object-fit: contain; }
+  .photo.scanning::after {
+    content: "";
+    position: absolute; left: 0; right: 0; top: 0; height: 100%;
+    border-bottom: 3px solid var(--marigold);
+    background: linear-gradient(transparent 65%, rgba(255, 180, 31, .35));
+    animation: sweep 1.8s ease-in-out infinite alternate;
   }
-  .result-row:not(:last-child) { border-bottom: 1px solid #f0f0f0; }
-  .result-label { flex: 1; font-size: 14px; }
-  .result-label .crop { color: var(--muted); font-size: 12px; display: block; }
-  .bar-wrap {
-    flex: 1;
-    background: #f0f0f0;
-    border-radius: 6px;
-    height: 8px;
+  @keyframes sweep { from { transform: translateY(-96%); } to { transform: translateY(0); } }
+
+  .panel { align-self: center; min-width: 0; }
+  #status { font-family: var(--display); font-size: clamp(34px, 4.6vw, 56px); line-height: 1.15; margin: 0; }
+  #statusDetail { color: var(--faded); font-size: 17px; max-width: 28em; margin: 14px 0 26px; }
+
+  .verdict {
+    background: var(--chalk);
+    color: var(--indigo-deep);
+    box-shadow: 14px 14px 0 rgba(9, 11, 48, .45);
+  }
+  .banner {
+    --tone: var(--marigold);
+    --on-tone: var(--indigo-deep);
+    position: relative;
     overflow: hidden;
+    background: var(--tone);
+    color: var(--on-tone);
+    padding: 28px 28px 24px;
+    min-height: 170px;
   }
-  .bar-fill { height: 100%; background: var(--accent); }
-  .result-row:not(:first-child) .bar-fill { background: #bcd9bd; }
-  .confidence { width: 54px; text-align: right; font-size: 13px; font-weight: 600; }
+  .banner.healthy { --tone: var(--leaf); --on-tone: #fff; }
+  .banner.issue { --tone: var(--pepper); --on-tone: #fff; }
+  .banner h2 { position: relative; font-size: clamp(44px, 5.8vw, 72px); line-height: 1.08; max-width: 8.5em; overflow-wrap: anywhere; }
+  .banner p { position: relative; margin: 8px 0 0; font-size: 18px; font-weight: 700; }
+  .banner svg {
+    position: absolute; right: -28px; bottom: -58px;
+    width: 160px; height: 160px;
+    opacity: .22;
+    transform: rotate(14deg);
+  }
+  .verdict:focus { outline: none; }   /* focus moves here so screen readers read the result */
+  .body { padding: 22px 28px 28px; }
+  .note { margin: 0 0 22px; max-width: 36em; }
+  .listhead { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: #4a5190; margin-bottom: 6px; }
+  .matches { list-style: none; margin: 0 0 24px; padding: 0; }
+  .matches li { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; padding: 12px 0; border-top: 2px dotted #b4bbe6; }
+  .matches .name { font-weight: 700; }
+  .matches .crop { font-weight: 400; color: #4a5190; }
+  .matches .score { font-family: var(--display); font-size: 24px; line-height: 1; align-self: center; grid-row: span 2; grid-column: 2; }
+  .matches .track { height: 6px; background: #dde1f8; align-self: center; }
+  .matches .fill { display: block; height: 100%; background: #9aa3dc; }
+  .matches li:first-child .fill { background: var(--indigo); }
+  .verdict button { border-color: var(--indigo-deep); color: var(--indigo-deep); }
+  .verdict button.primary { border-color: var(--marigold); box-shadow: 5px 5px 0 var(--indigo-deep); }
 
-  .top-badge {
-    display: inline-block;
-    background: var(--accent-light);
-    color: var(--accent);
-    font-size: 12px;
-    font-weight: 600;
-    padding: 3px 10px;
-    border-radius: 20px;
-    margin-bottom: 10px;
-  }
-  .healthy-badge { background: #EAF3EA; color: #2E7D32; }
-  .disease-badge { background: #FDECEC; color: #C62828; }
-  .uncertain-badge { background: #FFF4E5; color: #B26A00; }
-  .uncertain-note {
-    font-size: 13px;
-    color: var(--muted);
-    line-height: 1.5;
-    margin: 0 0 16px;
-  }
+  footer { font-size: 13px; color: var(--faded); max-width: 46em; }
 
-  #status { margin-top: 16px; font-size: 14px; color: var(--muted); text-align: center; }
-  #status.error { color: #C62828; }
-  .spinner {
-    display: inline-block;
-    width: 16px; height: 16px;
-    border: 2px solid var(--border);
-    border-top-color: var(--accent);
-    border-radius: 50%;
-    animation: spin 0.7s linear infinite;
-    vertical-align: middle;
-    margin-right: 6px;
+  @media (min-width: 880px) {
+    .view { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 64px; }
   }
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  .disclaimer {
-    margin-top: 28px;
-    font-size: 12px;
-    color: var(--muted);
-    text-align: center;
-    line-height: 1.5;
+  @media (max-width: 520px) {
+    main { padding: 28px 0; }
+    .actions button { flex: 1 1 100%; }
+    .banner { padding: 22px 20px 18px; min-height: 0; }
+    .body { padding: 18px 20px 22px; }
+    .cloth, .verdict { box-shadow: none; }
   }
-
-  #retryBtn {
-    display: none;
-    margin: 10px auto 0;
-    background: var(--accent);
-    color: white;
-    border: none;
-    border-radius: 8px;
-    padding: 8px 16px;
-    font-size: 13px;
-    cursor: pointer;
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+    .photo.scanning::after { animation: none; transform: none; background: none; border: 0; }
   }
 </style>
 </head>
 <body>
-<div class="container">
-  <h1>🌿 Crop Health AI</h1>
-  <p class="subtitle">Upload a leaf photo to check for disease or pest damage across Cashew, Cassava, Maize, or Tomato.</p>
-
-  <div class="dropzone" id="dropzone">
-    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-      <path d="M12 16V4M12 4l-4 4M12 4l4 4" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke-linecap="round" stroke-linejoin="round"/>
+<div class="page">
+  <header>
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+      <rect width="32" height="32" rx="3" fill="#ffb41f"/>
+      <path d="M7 25C7 13 14 7 26 6c0 12-7 19-19 19Z" fill="#131750"/>
+      <path d="M7 25 21 11" stroke="#ffb41f" stroke-width="1.8" fill="none"/>
     </svg>
-    <p><strong>Click to upload</strong> or drag a leaf image here</p>
-  </div>
-  <input type="file" id="fileInput" accept="image/*">
+    Crop Health AI
+  </header>
 
-  <div id="preview"><img id="previewImg" src="" alt="Preview"></div>
-  <div id="status"></div>
-  <button id="retryBtn">Try again</button>
-  <div id="results"></div>
+  <main>
+    <section class="view" id="home">
+      <div class="panel">
+        <h1>Is that leaf healthy?</h1>
+        <p class="lead">Photograph one leaf of cashew, cassava, maize or tomato to check it for disease or pest damage.</p>
+        <div class="actions">
+          <button type="button" class="primary" id="cameraBtn" hidden>Take a photo</button>
+          <button type="button" class="primary" id="chooseBtn">Choose a photo</button>
+        </div>
+        <p class="hint" id="hint">Fill the frame with the leaf and use daylight. You can also drop an image anywhere on this page.</p>
+        <p class="hint" id="fileError" role="alert" hidden></p>
+      </div>
+      <ul class="cloth" id="cloth" aria-label="Supported crops"></ul>
+    </section>
 
-  <p class="disclaimer">Predictions are generated by a trained image classification model and should be used as a supporting tool, not a substitute for expert agronomic diagnosis.</p>
+    <section class="view" id="check" hidden>
+      <div class="frame"><div class="photo" id="photo"><img id="previewImg" alt="Your leaf photo"></div></div>
+      <div class="panel">
+        <div id="progress">
+          <p id="status" role="status"></p>
+          <p id="statusDetail"></p>
+          <div class="actions">
+            <button type="button" class="primary" id="retryBtn" hidden>Try again</button>
+            <button type="button" id="cancelBtn" hidden>Use another photo</button>
+          </div>
+        </div>
+        <div class="verdict" id="results" tabindex="-1" hidden></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>Predictions come from a trained image classification model. Use them as a supporting tool, not a substitute for expert agronomic diagnosis.</footer>
 </div>
 
+<div class="dropveil" id="dropveil" hidden>Drop the leaf photo</div>
+<input type="file" id="fileInput" accept="image/*" hidden>
+<input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
+
 <script>
-const dropzone = document.getElementById('dropzone');
-const fileInput = document.getElementById('fileInput');
-const preview = document.getElementById('preview');
-const previewImg = document.getElementById('previewImg');
-const results = document.getElementById('results');
-const status = document.getElementById('status');
-const retryBtn = document.getElementById('retryBtn');
+const $ = (id) => document.getElementById(id);
+
+/* ---------- Leaf drawings ---------- */
+// One leaflet from (x, y), pointing at `angle` degrees (0 = up).
+function leaflet(x, y, angle, length, width, opts = {}) {
+  const { peak = 0.45, teeth = 0, veins = 6 } = opts;
+  const k = Math.log(0.5) / Math.log(peak);      // moves the widest point to `peak`
+  const half = (t) => (width / 2) * Math.pow(Math.sin(Math.PI * Math.pow(t, k)), 0.85);
+  const steps = teeth ? teeth * 2 : 28;
+  const side = (dir) => Array.from({ length: steps + 1 }, (_, i) => {
+    const t = i / steps;
+    const jag = teeth && i % 2 ? 1.22 : 1;
+    return [dir * half(t) * jag, -t * length];
+  });
+  const pts = side(1).concat(side(-1).reverse());
+  const outline = 'M' + pts.map(p => p.map(n => n.toFixed(1)).join(' ')).join('L') + 'Z';
+  let ribs = `M0 0L0 ${-length * 0.94}`;
+  for (let i = 1; i <= veins; i++) {
+    const t = i / (veins + 1.4);
+    const end = Math.min(t + 0.16, 0.96);
+    for (const dir of [1, -1]) {
+      ribs += `M0 ${-t * length}Q${dir * half(end) * 0.35} ${-(t + 0.05) * length} ${dir * half(end) * 0.78} ${-end * length}`;
+    }
+  }
+  return `<g transform="translate(${x} ${y}) rotate(${angle})">
+    <path d="${outline}" fill="#131750" stroke="#f2f5ff" stroke-width="2.6"/>
+    <path d="${ribs}" fill="none" stroke="#f2f5ff" stroke-width="1.4"/></g>`;
+}
+const stalk = (d, w = 4) => `<path d="${d}" fill="none" stroke="#f2f5ff" stroke-width="${w}" stroke-linecap="round"/>`;
+
+const LEAVES = {
+  Cashew: () => stalk('M92 188Q96 176 100 166') +
+    leaflet(100, 168, 4, 148, 104, { peak: 0.64, veins: 8 }),
+  Cassava: () => stalk('M104 196Q94 160 100 118') +
+    [[-122, 62], [-82, 82], [-42, 94], [0, 102], [42, 94], [82, 82], [122, 62]]
+      .map(([a, l]) => leaflet(100, 118, a, l, l * 0.27, { peak: 0.6, veins: 4 })).join(''),
+  Maize: () => {
+    // A long strap leaf with a wavy edge and parallel veins, arching to its tip.
+    const along = (t) => {
+      const u = 1 - t;
+      const at = (a, b, c, d) => u*u*u*a + 3*u*u*t*b + 3*u*t*t*c + t*t*t*d;
+      const x = at(34, 62, 98, 186), y = at(194, 112, 40, 36);
+      const slope = (a, b, c, d) => 3*u*u*(b-a) + 6*u*t*(c-b) + 3*t*t*(d-c);
+      const tx = slope(34, 62, 98, 186), ty = slope(194, 112, 40, 36), n = Math.hypot(tx, ty);
+      return { x, y, nx: -ty / n, ny: tx / n };
+    };
+    const line = (offset, from = 0, to = 1) => Array.from({ length: 33 }, (_, i) => {
+      const t = from + (to - from) * i / 32, p = along(t);
+      const wave = Math.abs(offset) === 1 ? 1 + 0.07 * Math.sin(t * 34) : 1;
+      const w = offset * 29 * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(t, 0.72))), 1.15) * wave;
+      return [(p.x + p.nx * w).toFixed(1), (p.y + p.ny * w).toFixed(1)].join(' ');
+    });
+    const outline = 'M' + line(1).concat(line(-1).reverse()).join('L') + 'Z';
+    return `<path d="${outline}" fill="#131750" stroke="#f2f5ff" stroke-width="2.6"/>` +
+      stalk('M' + line(0).join('L'), 3.6) +
+      [-0.64, -0.32, 0.32, 0.64].map(o => stalk('M' + line(o, 0.05, 0.9).join('L'), 1.3)).join('');
+  },
+  Tomato: () => stalk('M100 196Q108 130 98 58') +
+    leaflet(98, 70, -3, 58, 40, { teeth: 7, veins: 4 }) +
+    [[102, 108, -66, 62], [102, 108, 62, 62], [104, 150, -72, 66], [104, 150, 70, 66]]
+      .map(([x, y, a, l]) => leaflet(x, y, a, l, l * 0.62, { teeth: 7, veins: 4 })).join('')
+};
+
+// Each square gets its own ground pattern, as on a hand-dyed cloth.
+const GROUNDS = {
+  Cashew: '<pattern id="g-Cashew" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="1.8" fill="#b7c0f2"/></pattern>',
+  Cassava: '<pattern id="g-Cassava" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 6H12" stroke="#b7c0f2" stroke-width="1.4"/></pattern>',
+  Maize: '<pattern id="g-Maize" width="24" height="12" patternUnits="userSpaceOnUse"><path d="M0 12A12 12 0 0124 12M6 12A6 6 0 0118 12" fill="none" stroke="#b7c0f2" stroke-width="1.2"/></pattern>',
+  Tomato: '<pattern id="g-Tomato" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M3 3L11 11M11 3L3 11" stroke="#b7c0f2" stroke-width="1.2"/></pattern>'
+};
+
+$('cloth').innerHTML = Object.keys(LEAVES).map(crop => `
+  <li><svg viewBox="0 0 212 212" aria-hidden="true">
+    <defs>${GROUNDS[crop]}<filter id="f-${crop}" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="2" seed="7"/>
+      <feDisplacementMap in="SourceGraphic" scale="2.6"/></filter></defs>
+    <g filter="url(#f-${crop})">
+      <rect x="4" y="4" width="204" height="204" fill="url(#g-${crop})" opacity=".42"/>
+      <rect x="9" y="9" width="194" height="194" fill="none" stroke="#f2f5ff" stroke-width="3" stroke-linecap="round" stroke-dasharray="0 8.4"/>
+      <g transform="translate(106 104) scale(.84) translate(-100 -106)">${LEAVES[crop]()}</g>
+    </g></svg><span>${crop}</span></li>`).join('');
+
+/* ---------- Upload and prediction ---------- */
+// Display spellings for class names that are misspelled in the training labels.
+const SPELLING = { 'grasshoper': 'grasshopper', 'verticulium wilt': 'verticillium wilt' };
+const sentence = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const conditionName = (p) => {
+  const c = p.condition.toLowerCase();
+  return SPELLING[c] || c;
+};
+const escapeHtml = (s) => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
 let lastFile = null;
+let photoUrl = null;
+let busy = false;
 
-dropzone.addEventListener('click', () => fileInput.click());
+const touch = window.matchMedia('(pointer: coarse)').matches;
+if (touch) {
+  $('cameraBtn').hidden = false;
+  $('chooseBtn').classList.remove('primary');
+  $('hint').textContent = 'Fill the frame with the leaf and use daylight.';
+}
 
-dropzone.addEventListener('dragover', (e) => {
+$('cameraBtn').addEventListener('click', () => $('cameraInput').click());
+$('chooseBtn').addEventListener('click', () => $('fileInput').click());
+for (const input of [$('fileInput'), $('cameraInput')]) {
+  input.addEventListener('change', () => {
+    if (input.files.length) handleFile(input.files[0]);
+    input.value = '';                      // lets the same photo be picked again
+  });
+}
+
+const hasFiles = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+let dragDepth = 0;
+window.addEventListener('dragenter', (e) => {
+  if (!hasFiles(e)) return;
   e.preventDefault();
-  dropzone.classList.add('dragover');
+  dragDepth++;
+  if (!busy) $('dropveil').hidden = false;
 });
-dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
-dropzone.addEventListener('drop', (e) => {
+window.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+window.addEventListener('dragleave', (e) => {
+  if (hasFiles(e) && --dragDepth <= 0) { dragDepth = 0; $('dropveil').hidden = true; }
+});
+window.addEventListener('drop', (e) => {
+  if (!hasFiles(e)) return;
   e.preventDefault();
-  dropzone.classList.remove('dragover');
-  if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+  dragDepth = 0;
+  $('dropveil').hidden = true;
+  if (!busy && e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
 });
 
-fileInput.addEventListener('change', () => {
-  if (fileInput.files.length) handleFile(fileInput.files[0]);
-});
+$('retryBtn').addEventListener('click', () => { if (lastFile) runPrediction(lastFile); });
+$('cancelBtn').addEventListener('click', showHome);
 
-retryBtn.addEventListener('click', () => {
-  if (lastFile) {
-    retryBtn.style.display = 'none';
-    runPrediction(lastFile);
-  }
-});
+function showHome() {
+  $('check').hidden = true;
+  $('home').hidden = false;
+  $('chooseBtn').focus();
+}
 
 function handleFile(file) {
+  $('fileError').hidden = true;
   if (!file.type.startsWith('image/')) {
-    setStatus('Please choose an image file.', true);
+    showHome();
+    $('fileError').textContent = 'That file is not an image. Choose a photo of a leaf.';
+    $('fileError').hidden = false;
     return;
   }
   lastFile = file;
-  retryBtn.style.display = 'none';
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    previewImg.src = e.target.result;
-    preview.style.display = 'block';
-  };
-  reader.readAsDataURL(file);
-  results.style.display = 'none';
+  if (photoUrl) URL.revokeObjectURL(photoUrl);
+  photoUrl = URL.createObjectURL(file);
+  $('previewImg').src = photoUrl;
+  $('home').hidden = true;
+  $('check').hidden = false;
+  window.scrollTo(0, 0);
   runPrediction(file);
 }
 
-function setStatus(text, isError) {
-  status.innerHTML = text;
-  status.className = isError ? 'error' : '';
+function setStatus(title, detail) {
+  $('status').textContent = title;
+  $('statusDetail').textContent = detail;
 }
 
 // Fetch with a timeout, since mobile browsers often abort slow requests
@@ -234,23 +429,23 @@ function fetchWithTimeout(url, options, timeoutMs) {
 }
 
 async function runPrediction(file) {
-  dropzone.classList.add('disabled');
-  retryBtn.style.display = 'none';
+  busy = true;
+  $('results').hidden = true;
+  $('progress').hidden = false;
+  $('retryBtn').hidden = true;
+  $('cancelBtn').hidden = true;
+  $('photo').classList.add('scanning');
+  setStatus('Reading the leaf', 'This usually takes a few seconds.');
 
-  setStatus('<span class="spinner"></span>Analyzing image...');
   const formData = new FormData();
   formData.append('file', file);
 
   // Update the message as time passes so a slow cold start doesn't look frozen.
-  // We use ONE request with a generous timeout, not two stacked requests —
+  // We use ONE request with a generous timeout, not two stacked requests:
   // a wake-up ping followed by a separate predict call just doubles the
   // wait and can time out twice instead of once.
-  const t1 = setTimeout(() => {
-    setStatus('<span class="spinner"></span>Still connecting — the server may be waking up from idle, this can take up to a minute...');
-  }, 12000);
-  const t2 = setTimeout(() => {
-    setStatus('<span class="spinner"></span>Almost there — first request after idle can be slow, hang tight...');
-  }, 45000);
+  const t1 = setTimeout(() => setStatus('Still connecting', 'The server may be waking up from idle. This can take up to a minute.'), 12000);
+  const t2 = setTimeout(() => setStatus('Almost there', 'The first request after an idle period can be slow.'), 45000);
 
   try {
     const res = await fetchWithTimeout('/predict', { method: 'POST', body: formData }, 100000);
@@ -258,66 +453,75 @@ async function runPrediction(file) {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.detail || 'Prediction failed.');
     }
-    const data = await res.json();
-    renderResults(data);
-    setStatus('');
+    renderResults(await res.json());
   } catch (err) {
     let message;
     if (err.name === 'AbortError') {
-      message = 'The server took too long to respond. This usually happens on the first request after the app has been idle. Please try again.';
-    } else if (err.message === 'Failed to fetch') {
+      message = 'The server took too long to respond. This usually happens on the first request after the app has been idle. Try again.';
+    } else if (err instanceof TypeError) {
       message = 'Could not reach the server. Check your connection and try again.';
     } else {
       message = err.message;
     }
-    setStatus(message, true);
-    retryBtn.style.display = 'inline-block';
+    setStatus('No result yet', message);
+    $('retryBtn').hidden = false;
+    $('cancelBtn').hidden = false;
   } finally {
     clearTimeout(t1);
     clearTimeout(t2);
-    dropzone.classList.remove('disabled');
+    busy = false;
+    $('photo').classList.remove('scanning');
   }
 }
 
 function renderResults(data) {
   const predictions = data.predictions;
   const top = predictions[0];
-  const tier = data.tier;
+  const name = conditionName(top);
+  const crop = top.crop.toLowerCase();
 
-  let badgeClass, badgeText, note = '';
-
-  if (tier === 'confident') {
-    badgeClass = top.is_healthy ? 'healthy-badge' : 'disease-badge';
-    badgeText = top.is_healthy ? '✓ Healthy' : '⚠ Issue Detected';
-  } else if (tier === 'leaning') {
-    badgeClass = 'uncertain-badge';
-    if (top.is_healthy) {
-      badgeText = '❓ Leaning Healthy — Not Certain';
-      note = `<p class="uncertain-note">The model's best guess is healthy, but it isn't confident enough to call it. Treat this as "no obvious issue spotted" rather than a clean bill of health — worth a second look if anything seems off.</p>`;
-    } else {
-      badgeText = '❓ Possible Issue — Not Certain';
-      note = `<p class="uncertain-note">The model's best guess is ${top.condition.toLowerCase()} on ${top.crop}, but confidence is moderate. Worth a closer look rather than treating this as a firm diagnosis.</p>`;
-    }
+  let tone = 'unsure', title, sub, note = '';
+  if (data.tier === 'confident') {
+    tone = top.is_healthy ? 'healthy' : 'issue';
+    title = top.is_healthy ? 'Looks healthy' : sentence(name);
+    sub = top.is_healthy ? `${top.crop} leaf` : `Issue found on ${crop}`;
+  } else if (data.tier === 'leaning') {
+    title = top.is_healthy ? 'Probably healthy' : `Possibly ${name}`;
+    sub = `${top.crop}, not certain`;
+    note = top.is_healthy
+      ? 'The closest match is a healthy leaf, but the model is not confident. Look again if anything seems off.'
+      : 'The model is only moderately confident. Take a closer look before treating this as a diagnosis.';
   } else {
-    badgeClass = 'uncertain-badge';
-    badgeText = '❔ Unclear';
-    note = `<p class="uncertain-note">This image doesn't closely match any of the four trained crops (Cashew, Cassava, Maize, Tomato). It may be a different plant, a non-plant object, or an angle/lighting the model struggles with. Below are its closest guesses, not a diagnosis.</p>`;
+    title = 'Not sure';
+    sub = 'No confident match';
+    note = 'Try a closer, well-lit photo of one cashew, cassava, maize or tomato leaf. The matches below are guesses, not a diagnosis.';
   }
 
-  let html = `<span class="top-badge ${badgeClass}">${badgeText}</span>${note}`;
-  predictions.forEach((p, i) => {
-    html += `
-      <div class="result-row">
-        <div class="result-label">
-          <span class="crop">${p.crop}</span>
-          ${p.condition}
-        </div>
-        <div class="bar-wrap"><div class="bar-fill" style="width:${p.confidence}%"></div></div>
-        <div class="confidence">${p.confidence}%</div>
-      </div>`;
-  });
-  results.innerHTML = html;
-  results.style.display = 'block';
+  // Show the crop's leaf only when the model is willing to name a crop.
+  const mark = data.tier !== 'unclear' && LEAVES[top.crop]
+    ? `<svg viewBox="0 0 200 200" aria-hidden="true">${LEAVES[top.crop]()}</svg>` : '';
+
+  const rows = predictions.map(p => {
+    const score = p.confidence < 1 ? '<1%' : `${Math.round(p.confidence)}%`;
+    return `<li>
+      <div class="name">${escapeHtml(sentence(conditionName(p)))} <span class="crop">on ${escapeHtml(p.crop.toLowerCase())}</span></div>
+      <div class="score">${score}</div>
+      <div class="track" aria-hidden="true"><span class="fill" style="width:${Number(p.confidence)}%"></span></div>
+    </li>`;
+  }).join('');
+
+  $('results').innerHTML = `
+    <div class="banner ${tone}">${mark}<h2>${escapeHtml(title)}</h2><p>${escapeHtml(sub)}</p></div>
+    <div class="body">
+      ${note ? `<p class="note">${note}</p>` : ''}
+      <div class="listhead"><span>Closest matches</span><span>Model score</span></div>
+      <ul class="matches">${rows}</ul>
+      <button type="button" class="primary" id="againBtn">Check another leaf</button>
+    </div>`;
+  $('againBtn').addEventListener('click', showHome);
+  $('progress').hidden = true;
+  $('results').hidden = false;
+  $('results').focus({ preventScroll: true });
 }
 </script>
 </body>
